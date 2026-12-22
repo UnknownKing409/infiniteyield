@@ -4839,6 +4839,8 @@ CMDs[#CMDs + 1] = {NAME = 'maxslopeangle / msa [num]', DESC = 'Adjusts MaxSlopeA
 CMDs[#CMDs + 1] = {NAME = 'gravity / grav [num] (CLIENT)', DESC = 'Change your gravity'}
 CMDs[#CMDs + 1] = {NAME = 'sit', DESC = 'Makes your character sit'}
 CMDs[#CMDs + 1] = {NAME = 'lay / laydown', DESC = 'Makes your character lay down'}
+CMDs[#CMDs + 1] = {NAME = 'climb', DESC = 'Climb on nothing'}
+CMDs[#CMDs + 1] = {NAME = 'unclimb', DESC = 'Stop climbing'}
 CMDs[#CMDs + 1] = {NAME = 'sitwalk', DESC = 'Makes your character sit while still being able to walk'}
 CMDs[#CMDs + 1] = {NAME = 'unsitwalk', DESC = 'Disables sitwalk'}
 CMDs[#CMDs + 1] = {NAME = 'nosit', DESC = 'Prevents your character from sitting'}
@@ -6693,11 +6695,13 @@ addcmd('serverinfo',{'info','sinfo'},function(args, speaker)
 		local maxplayers = Instance.new("TextLabel")
 		local name = Instance.new("TextLabel")
 		local placeid = Instance.new("TextLabel")
+		local jobid = Instance.new("TextLabel")
 		local playerid = Instance.new("TextLabel")
 		local players = Instance.new("TextLabel")
 		local CopyApp = Instance.new("TextButton")
 		local CopyPlrID = Instance.new("TextButton")
 		local CopyPlcID = Instance.new("TextButton")
+		local CopyJobID = Instance.new("TextButton")
 		local CopyPlcName = Instance.new("TextButton")
 
 		FRAME.Name = randomString()
@@ -6751,7 +6755,7 @@ addcmd('serverinfo',{'info','sinfo'},function(args, speaker)
 		background.BackgroundColor3 = currentShade1
 		background.BorderSizePixel = 0
 		background.Position = UDim2.new(0, 0, 1, 0)
-		background.Size = UDim2.new(0, 250, 0, 250)
+		background.Size = UDim2.new(0, 250, 0, 275)
 		background.ZIndex = 10
 		table.insert(shade1,background)
 
@@ -6869,6 +6873,20 @@ addcmd('serverinfo',{'info','sinfo'},function(args, speaker)
 		placeid.TextXAlignment = Enum.TextXAlignment.Left
 		table.insert(text1,placeid)
 
+		jobid.Name = "jobid"
+		jobid.Parent = background
+		jobid.BackgroundTransparency = 1
+		jobid.BorderSizePixel = 0
+		jobid.Position = UDim2.new(0, 5, 0, 230)
+		jobid.Size = UDim2.new(0, 200, 0, 20)
+		jobid.ZIndex = 10
+		jobid.Font = Enum.Font.SourceSans
+		jobid.FontSize = Enum.FontSize.Size14
+		jobid.Text = "Job ID: " .. game.JobId
+		jobid.TextColor3 = currentText1
+		jobid.TextXAlignment = Enum.TextXAlignment.Left
+		table.insert(text1, jobid)
+
 		playerid.Name = "playerid"
 		playerid.Parent = background
 		playerid.BackgroundTransparency = 1
@@ -6939,6 +6957,20 @@ addcmd('serverinfo',{'info','sinfo'},function(args, speaker)
 		table.insert(shade2,CopyPlcID)
 		table.insert(text1,CopyPlcID)
 
+		CopyJobID.Name = "CopyJobID"
+		CopyJobID.Parent = background
+		CopyJobID.BackgroundColor3 = currentShade2
+		CopyJobID.BorderSizePixel = 0
+		CopyJobID.Position = UDim2.new(0, 210, 0, 235)
+		CopyJobID.Size = UDim2.new(0, 35, 0, 20)
+		CopyJobID.Font = Enum.Font.SourceSans
+		CopyJobID.TextSize = 14
+		CopyJobID.Text = "Copy"
+		CopyJobID.TextColor3 = currentText1
+		CopyJobID.ZIndex = 10
+		table.insert(shade2, CopyJobID)
+		table.insert(text1, CopyJobID)
+
 		CopyPlcName.Name = "CopyPlcName"
 		CopyPlcName.Parent = background
 		CopyPlcName.BackgroundColor3 = currentShade2
@@ -6976,6 +7008,9 @@ addcmd('serverinfo',{'info','sinfo'},function(args, speaker)
 		end)
 		CopyPlcID.MouseButton1Click:Connect(function()
 			toClipboard(PlaceId)
+		end)
+		CopyJobID.MouseButton1Click:Connect(function()
+    		toClipboard(JobId)
 		end)
 		CopyPlcName.MouseButton1Click:Connect(function()
 			toClipboard(Asset.Name)
@@ -7509,7 +7544,7 @@ addcmd('float', {'platform'},function(args, speaker)
 				floatName = nil
 			end)
 			local function floatPadLoop()
-				if pchar:FindFirstChild(floatName) and getRoot(pchar) then
+				if pchar and pchar:FindFirstChild(floatName) and getRoot(pchar) then
 					floatPart.CFrame = getRoot(pchar).CFrame * CFrame.new(0, floatPoint, 0)
 				else
 					floatingFunc:Disconnect()
@@ -10242,6 +10277,32 @@ addcmd("lay", {"laydown"}, function(args, speaker)
 	end
 end)
 
+climbtruss = nil
+addcmd("climb", {"clamber"}, function(args, speaker)
+	execCmd("unclimb")
+	climbtruss = Instance.new("TrussPart", workspace)
+	climbtruss.Transparency = 0.8
+	climbtruss.Name = "climbtruss"
+	climbtruss.CanCollide = true
+	climbtruss.Anchored = true
+	climbtruss.Size = Vector3.new(0, 10, 0)
+	climbstep = RunService.RenderStepped:Connect(function()
+		if not speaker.Character or not getRoot(speaker.Character) then return end
+		climbtruss.CFrame = getRoot(speaker.Character).CFrame * CFrame.new(0, 0, -1.5)
+	end)
+end)
+
+addcmd("unclimb", {"unclamber"}, function(args, speaker)
+	if climbstep then
+		climbstep:Disconnect()
+		climbstep = nil
+	end
+	if climbtruss then
+		climbtruss:Destroy() 
+		climbtruss = nil 
+	end
+end)
+
 sitWalkBackups = {}
 addcmd("sitwalk", {}, function(args, speaker)
 	local hum = speaker.Character:FindFirstChild("Humanoid")
@@ -11092,7 +11153,7 @@ end)
 
 addcmd("explorer", {"dex"}, function(args, speaker)
     notify("Loading", "Hold on a sec")
-    tryLoading("https://github.com/AZYsGithub/DexPlusPlus/releases/latest/download/out.lua")
+    tryLoading("https://raw.githubusercontent.com/infyiff/backup/refs/heads/main/dexplusplus.lua")
 end)
 
 addcmd("moondex", {"mdex"}, function(args, speaker)
